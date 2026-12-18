@@ -27,7 +27,7 @@ func press(b):
 		if not started: begin()
 		elif paused: pause()
 func begin(): started=true; menu.visible=false; w.hide_splash(); w.recenter(true); gains(); ap.play(float(args.get("from","0"))); w.playing=true
-func pause(): paused=not paused; ap.stream_paused=paused; for v in w.vids.values(): v.paused=paused
+func pause(): paused=not paused; ap.stream_paused=paused; for v in w.vids.values(): if v.has_meta("t0"): v.paused=paused
 func gains():
 	var b:Basis=w.cam.global_transform.basis.orthonormalized(); var c:=[]
 	for s in [-1.0,1.0]: var e:Vector3=b*Vector3(s*.94,0,-.34); c.append([-e.z,-e.x,e.y])
@@ -69,7 +69,7 @@ func run_sim():
 		w.cam.rotation=Vector3(deg_to_rad(s[2]),deg_to_rad(-s[1]),0)
 		for k in w.vids:
 			var v=w.vids[k]; var vp:float=w.song-v.get_meta("t0",0.0)
-			if vp>0 and vp<46: v.play(); v.stream_position=vp
+			if v.has_meta("t0") and vp>0 and vp<46: v.play(); v.stream_position=vp
 		for k in 4: await get_tree().process_frame
 		w.cam.fov=s[3]; await get_tree().process_frame; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/s_%06.1f_%d_%d.png"%[args.get("out","/tmp"),s[0],s[1],s[2]])
 		if args.has("rends"):

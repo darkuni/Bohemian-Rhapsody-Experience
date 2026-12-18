@@ -154,7 +154,8 @@ func named(n:String)->GO:
 func campos()->Vector3: return cam.global_position
 func xlr(v): return yaw>v and pyaw<=v
 func xrl(v): return yaw<v and pyaw>=v
-func bg(c:Color): env.background_color=Color(clampf(c.r,0,1),clampf(c.g,0,1),clampf(c.b,0,1))
+const FLOOR:=4.0/255.0   # the original's clear color; removed so empty space is true black like the art
+func bg(c:Color): env.background_color=Color(clampf(c.r-FLOOR,0,1),clampf(c.g-FLOOR,0,1),clampf(c.b-FLOOR,0,1))
 func recenter(turn:=false):
 	if not origin: return
 	var l:=cam.transform; var b:=origin.basis
@@ -173,12 +174,16 @@ func apply_sky():
 		_: s.go.set_active(false)
 	print("[sky] act ",act," song ",song); act+=1
 func vpath(p)->String: return "res://media/"+str(p).replace(" ","_").replace(".mp4",".ogv")
+func video_ready(p):   # open the file early so the act change doesn't hitch
+	if vids.has(p): return
+	var v:=VideoStreamPlayer.new(); v.stream=load(vpath(p)); v.volume_db=-80; v.expand=true; v.visible=false; $V.add_child(v); vids[p]=v
+	v.play(); v.paused=true
 func video(p,_s):
-	if not vids.has(p):
-		var v:=VideoStreamPlayer.new(); v.stream=load(vpath(p)); v.size=Vector2(16,16); v.position=Vector2(-100,-100); v.volume_db=-80; v.expand=true; v.visible=false; $V.add_child(v); vids[p]=v
-	vids[p].play(); vids[p].set_meta("t0",song)
+	video_ready(p); var v=vids[p]
+	if v.has_meta("t0"): v.stop(); v.play()
+	v.paused=false; v.set_meta("t0",song)
 func video_stop(p): if vids.has(p): vids[p].stop()
-func vtex(p): return vids[p].get_video_texture() if vids.has(p) and vids[p].is_playing() else null
+func vtex(p): return vids[p].get_video_texture() if vids.has(p) and vids[p].has_meta("t0") and vids[p].is_playing() else null
 func anim_event(g:GO,e):
 	for c in g.comps:
 		if c.has_method(e[1]):
@@ -236,8 +241,9 @@ func setup(xrmode:bool):
 	for n in ["Persistent Overlay Canvas","3D Pause Menu Pivot","Camera UI","Loading Canvas","GvrReticle","2D Credits Canvas"]:
 		var g:=named(n); if g: g.on=false; g.visible=false
 	fadem=ShaderMaterial.new(); fadem.shader=UMat.shader("fade"); fadem.render_priority=127; fadem.set_shader_parameter("col",Color.BLACK); fader=ball(fadem,.5)
-	sky2=ShaderMaterial.new(); sky2.shader=UMat.shader("sky2"); sky2.render_priority=-128; sky2.set_shader_parameter("cube",cube("act2")); sky2n=ball(sky2,1900); sky2n.visible=false
+	sky2=ShaderMaterial.new(); sky2.shader=UMat.shader("sky2"); sky2.render_priority=-128; sky2.set_shader_parameter("cube",cube("act2")); sky2n=ball(sky2,1900); sky2n.visible=false; cam.remove_child(sky2n); add_child(sky2n)   # world-locked: only its position follows the viewer
 	for n in d.clip: clip(n)
+	for m in all("MediaPlayer"): video_ready(m.f.m_VideoPath)
 	for g in get_children(): if g is GO and g.on: g._live(true)
 	step(0.0)
 	for a in tl.f.acts: a.set_active(false)
@@ -264,6 +270,7 @@ func _walk(n):
 			else: active.append(c)
 		_walk(g)
 func step(dt:float):
+	if sky2n: sky2n.global_position=cam.global_position
 	t+=dt; look=-cam.global_transform.basis.z; pyaw=yaw_raw; yaw_raw=fposmod(rad_to_deg(atan2(look.x,-look.z)),360); yaw=yaw_raw
 	if pyaw-yaw>180: pyaw-=360
 	elif pyaw-yaw<-180: yaw-=360

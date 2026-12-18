@@ -22,6 +22,7 @@ static func from(d:Dictionary,w)->UMat:
 	if m.kind=="sky":
 		var t=d.c.get("_Tint",[.5,.5,.5,.5]); m.p["tint"]=Vector4(t[0],t[1],t[2],t[3]); m.p["expo"]=d.f.get("_Exposure",1.0)
 		var cn={"act1_sb":"act1","act5_sb":"act5"}.get(d.name,"")
+		if cn=="": m.p["tint"]=Vector4(0,0,0,1)
 		if cn!="": m.p["cube"]=w.cube(cn); m.p["has"]=true
 	elif d.shader!="GAF/GAFObjectsGroup" and d.shader!="Unlit/Texture":
 		var c=d.c.get("_Color",[1,1,1,1]); m.color=Color(c[0],c[1],c[2],c[3])
