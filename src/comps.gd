@@ -127,7 +127,7 @@ class Anim extends C:
 				if l.bl>=1: l.bl=1.0; l.prev=0
 			for T in s.tr:
 				var ok:=true
-				if T.exit>=0 and absf(l.t)/L<T.exit: ok=false
+				if T.exit>=0 and absf(l.t)/L<(T.exit if T.exit>0 else 1.0): ok=false   # Unity: exit 0 = end of the first loop
 				for c in T.cond:
 					if c[1]==1 and not(trig.has(c[0]) or trig.has("b:"+c[0])): ok=false
 					if c[1]==2 and trig.has("b:"+c[0]): ok=false

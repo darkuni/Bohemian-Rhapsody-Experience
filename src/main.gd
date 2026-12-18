@@ -26,7 +26,7 @@ func press(b):
 	if b in ["trigger_click","ax_button","grip_click","menu_button","by_button","primary_click"]:
 		if not started: begin()
 		elif paused: pause()
-func begin(): started=true; menu.visible=false; w.hide_splash(); w.recenter(true); gains(); ap.play(float(args.get("from","0"))); w.playing=true
+func begin(): started=true; menu.visible=false; w.hide_splash(); w.recenter(true); gains(); ap.play(float(args.get("from","0"))); w.playing=true; w.launch()
 func pause(): paused=not paused; ap.stream_paused=paused; for v in w.vids.values(): if v.has_meta("t0"): v.paused=paused
 func gains():
 	var b:Basis=w.cam.global_transform.basis.orthonormalized(); var c:=[]
@@ -58,7 +58,7 @@ func run_sim():
 	var shots:=[]; for s in args.get("shots","").split(","): var q:PackedStringArray=s.split("@"); shots.append([float(q[0]),float(q[1]) if q.size()>1 else 0.0,float(q[2]) if q.size()>2 else 0.0,float(q[3]) if q.size()>3 else 90.0])
 	w.playing=true
 	if not args.has("menu"): w.hide_splash()
-	w.fade(Color.BLACK,Color(0,0,0,0),.5); var dt:=1.0/float(args.get("fps","30")); var mx:=0; var tot:=0; var n:=0
+	w.launch(); var dt:=1.0/float(args.get("fps","30")); var mx:=0; var tot:=0; var n:=0
 	for s in shots:
 		while w.song<s[0]:
 			if w.song>s[0]-.2: w.cam.rotation=Vector3(deg_to_rad(s[2]),deg_to_rad(-s[1]),0)

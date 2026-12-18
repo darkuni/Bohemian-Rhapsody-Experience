@@ -294,5 +294,7 @@ func step(dt:float):
 	for s in skins: if s.enabled and s.mi.is_visible_in_tree(): s.skin()
 	for m in psy: var o=m.get_ref(); if o: o.setp("tm",t)
 
+func launch():   # what the original Play button did: fade in and start the blink / iris fly-in
+	one("UIPlayButton").f.iris.comp("Animator").enabled=true; fade(Color.BLACK,Color(0,0,0,0),1.0)
 func hide_splash():
 	for g in get_children(): if g is GO and g.uname=="Splash": g.set_active(false)
