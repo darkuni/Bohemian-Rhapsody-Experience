@@ -1,4 +1,8 @@
-# original app data and everything generated from it stays out of the repo
+# original app data and everything made from it stays out of the repo
+*.apk
+*.xapk
+*.obb
+*.pck
 data/
 tex/
 cube/
@@ -8,7 +12,3 @@ intro/
 *.import
 *.uid
 build/
-*.apk
-*.xapk
-*.obb
-__pycache__/

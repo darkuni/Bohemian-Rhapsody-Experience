@@ -1,0 +1,15 @@
+Third-party software in this project
+
+Player
+  Godot Engine 4.8 - MIT - godotengine.org/license (includes its own third-party notices)
+
+Converter (statically linked)
+  FFmpeg 7.1.1 (H.264 decoding and .mp4 reading only) - LGPL 2.1 or later - ffmpeg.org
+      The full converter source and converter/build.sh are in this repository, so you can
+      rebuild it with a modified FFmpeg.
+  libogg, libvorbis, libtheora - BSD 3-clause - Copyright (c) Xiph.Org Foundation
+  bc7enc - MIT - Copyright (c) 2020-2021 Richard Geldreich, Jr.
+  texture2ddecoder (ASTC decoder) - MIT - Copyright (c) 2020 K0lb3 and Ishotihadus
+  FP16 - MIT - Copyright (c) 2017 Facebook Inc., Georgia Institute of Technology, Marat Dukhan
+  Go standard library - BSD 3-clause - Copyright (c) The Go Authors
+  The FMOD sound-setup checksums come from python-fsb5 (MIT, HearthSim)

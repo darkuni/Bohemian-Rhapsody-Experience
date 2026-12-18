@@ -14,14 +14,13 @@ func wait(s:float):
 	var x:=Tm.new(); x.t=t+s; timers.append(x); await x.go
 func tex(n):
 	if n==null: return null
-	if not texs.has(n): texs[n]=load("res://tex/%s.png"%n)
+	if not texs.has(n): texs[n]=load("res://tex/%s.ctex"%n)
 	return texs[n]
 func cube(n):
 	if not cubes.has(n):
 		var a:Array[Image]=[]
 		for i in 6:
-			var im:Image=load("res://cube/%s_%d.webp"%[n,i]).get_image()
-			if im.is_compressed(): im.decompress()
+			var im:=Image.new(); im.load_png_from_buffer(FileAccess.get_file_as_bytes("res://cube/%s_%d.png"%[n,i])); im.convert(Image.FORMAT_RGB8)
 			a.append(im)
 		var c:=Cubemap.new(); c.create_from_images(a); cubes[n]=c
 	return cubes[n]
@@ -176,7 +175,7 @@ func apply_sky():
 func vpath(p)->String: return "res://media/"+str(p).replace(" ","_").replace(".mp4",".ogv")
 func video_ready(p):   # open the file early so the act change doesn't hitch
 	if vids.has(p): return
-	var v:=VideoStreamPlayer.new(); v.stream=load(vpath(p)); v.volume_db=-80; v.expand=true; v.visible=false; $V.add_child(v); vids[p]=v
+	var st:=VideoStreamTheora.new(); st.file=vpath(p); var v:=VideoStreamPlayer.new(); v.stream=st; v.volume_db=-80; v.expand=true; v.visible=false; $V.add_child(v); vids[p]=v
 	v.play(); v.paused=true
 func video(p,_s):
 	video_ready(p); var v=vids[p]

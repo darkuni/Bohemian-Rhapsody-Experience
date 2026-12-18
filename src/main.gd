@@ -7,18 +7,31 @@ func _ready():
 		isx=true; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); get_viewport().use_xr=true
 		var r:float=xr.get_display_refresh_rate(); if r>0: Engine.physics_ticks_per_second=int(r)
 		xr.pose_recentered.connect(func(): w.recenter())
+	if not mount_data(): missing(isx); return
 	w=World.new(); add_child(w); var t0:=Time.get_ticks_msec(); w.setup(isx); print("built in ",Time.get_ticks_msec()-t0," ms xr=",isx)
 	if isx:
 		for h in ["left_hand","right_hand"]: var c:=XRController3D.new(); c.tracker=h; w.origin.add_child(c); c.button_pressed.connect(func(b): press(b))
 	if sim: run_sim(); return
 	syn=AudioStreamSynchronized.new(); syn.stream_count=13; var i:=0
-	for n in N: syn.set_sync_stream(i,load("res://media/%s.ogg"%n)); i+=1
+	for n in N: syn.set_sync_stream(i,AudioStreamOggVorbis.load_from_file("res://media/%s.ogg"%n)); i+=1
 	ap=AudioStreamPlayer.new(); ap.stream=syn; add_child(ap); ap.finished.connect(func(): w.song=400.0)
 	intro=Intro.new(w,args.get("trivia","")); w.rig.add_child(intro); intro.finished.connect(begin); w.fade(Color.BLACK,Color(0,0,0,0),.1); w.finished.connect(func(): get_tree().quit())
 	if args.has("auto"): w.hide_splash(); begin()
 	else: intro.start()
+const DATA:="BoRhapVR-data.pck"
+func mount_data()->bool:   # the converter makes this file from your own copy of the original app
+	if FileAccess.file_exists("res://data/scene.json"): return true
+	for p in [args.get("data",""),OS.get_executable_path().get_base_dir().path_join(DATA),"user://"+DATA]:
+		if p!="" and FileAccess.file_exists(p) and ProjectSettings.load_resource_pack(p) and FileAccess.file_exists("res://data/info.json"): print("data: ",p); return true
+	return false
+func missing(isx:bool):
+	push_error(DATA+" not found beside the program"); var o:Node3D=XROrigin3D.new() if isx else Node3D.new(); add_child(o); var c:Camera3D=XRCamera3D.new() if isx else Camera3D.new(); o.add_child(c); c.make_current()
+	var e:=WorldEnvironment.new(); e.environment=Environment.new(); e.environment.background_mode=Environment.BG_COLOR; e.environment.background_color=Color.BLACK; add_child(e)
+	var l:=Label3D.new(); l.text="One step left\n\n"+DATA+" is missing.\nRun bhe-converter with your own copy of\nThe Bohemian Rhapsody Experience (.xapk, or .apk and .obb).\nIt makes that file. Keep it in this folder."; l.font_size=40; l.pixel_size=.0035; l.position=Vector3(0,0,-3); l.no_depth_test=true; add_child(l); need=l; need_cam=c
+var need:Label3D; var need_cam:Camera3D; var need_t:=0.0
 const N:=["w","x_mp","x_mn","x_sp","x_sn","y_mp","y_mn","y_sp","y_sn","z_mp","z_mn","z_sp","z_sn"]
 func press(b):
+	if need: return
 	if b in ["by_button","menu_button"] and started: pause(); return
 	if b in ["trigger_click","ax_button","grip_click","menu_button","by_button","primary_click"]:
 		if not started: intro.go()
@@ -35,6 +48,10 @@ func gains():
 		var m:float=.275*(c[0][j]+c[1][j])*1.0; var s:float=.275*(c[0][j]-c[1][j])*1.0
 		for k in 4: syn.set_sync_stream_volume(1+j*4+k,linear_to_db(maxf([m,-m,s,-s][k],.00001)))
 func _process(dt):
+	if need:   # keep the message in front of the viewer
+		need_t+=dt
+		if need_t>.8: var f:=-need_cam.global_transform.basis.z; f.y=0; need.global_position=need_cam.global_position+f.normalized()*3; need.look_at(2*need.global_position-need_cam.global_position); need_t=-1e9
+		return
 	if sim or paused: return
 	dt=minf(dt,.1)
 	if not w.xr and started:
@@ -48,7 +65,8 @@ func _process(dt):
 	w.step(dt)
 	if args.has("log") and int(w.t*2)!=int((w.t-dt)*2): print("[rt] t=%.2f song=%.2f play=%.2f gain=%s fps=%d"%[w.t,w.song,ap.get_playback_position(),[0,1,2,3,4].map(func(i): return snappedf(db_to_linear(syn.get_sync_stream_volume(i)),.01)),Engine.get_frames_per_second()])
 func _unhandled_input(e):
-	if sim: return
+	if need and e is InputEventKey and e.keycode==KEY_ESCAPE: get_tree().quit()
+	if sim or need: return
 	if e is InputEventMouseMotion and started and not w.xr: yawp-=e.relative*.003; yawp.y=clampf(yawp.y,-1.5,1.5); w.cam.rotation=Vector3(yawp.y,yawp.x,0)
 	if e.is_pressed() and not e.is_echo() and (e is InputEventMouseButton or e is InputEventKey or e is InputEventJoypadButton):
 		if e is InputEventKey and e.keycode==KEY_ESCAPE: get_tree().quit()

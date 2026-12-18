@@ -22,7 +22,7 @@ func _init(world:World,trivia:=""):
 		var a:=SEQ.slice(0,3)
 		for k in all.size(): a.append([all[k],5.0,Vector2(800,450),k>0])
 		SEQ=a+SEQ.slice(5)
-	for s in SEQ: tex.append(load("res://intro/%s.png"%s[0]))
+	for s in SEQ: tex.append(load("res://intro/%s.ctex"%s[0]))
 func start(): w.hide_splash(); phase="wait"; t=0
 func card(k:int)->MeshInstance3D:
 	var q:=QuadMesh.new(); q.size=SEQ[k][2]/W; var m:=ShaderMaterial.new(); m.shader=UMat.shader("sprite"); m.render_priority=100+k; m.set_shader_parameter("tex",tex[k])
