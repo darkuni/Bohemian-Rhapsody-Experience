@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode unshaded,fog_disabled,cull_back,blend_premul_alpha,depth_draw_never;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-vec3 lin(vec3 c){return c;}
+vec3 lin(vec3 c){return max(c-0.02,vec3(0.0))/0.98;}
 #else
-vec3 lin(vec3 c){c=max(c,vec3(0.0));return mix(pow((c+0.055)/1.055,vec3(2.4)),c/12.92,lessThan(c,vec3(0.04045)));}
+vec3 lin(vec3 c){c=max(c-0.02,vec3(0.0))/0.98;return mix(pow((c+0.055)/1.055,vec3(2.4)),c/12.92,lessThan(c,vec3(0.04045)));}
 #endif
 
 uniform sampler2D tex:filter_linear_mipmap_anisotropic,repeat_enable,hint_default_white;uniform sampler2D glow:filter_linear_mipmap_anisotropic,repeat_enable,hint_default_white;uniform vec4 st=vec4(1.0,1.0,0.0,0.0);uniform vec4 col=vec4(1.0);uniform float amp=0.0;uniform float sinu=0.0;uniform float hue=0.0;uniform float sat=1.0;uniform float val=1.0;uniform float satur=0.5;uniform float blending=0.0;uniform float tm=0.0;

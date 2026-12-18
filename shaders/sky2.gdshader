@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-vec3 lin(vec3 c){return c;}
+vec3 lin(vec3 c){return max(c-0.02,vec3(0.0))/0.98;}
 #else
-vec3 lin(vec3 c){c=max(c,vec3(0.0));return mix(pow((c+0.055)/1.055,vec3(2.4)),c/12.92,lessThan(c,vec3(0.04045)));}
+vec3 lin(vec3 c){c=max(c-0.02,vec3(0.0))/0.98;return mix(pow((c+0.055)/1.055,vec3(2.4)),c/12.92,lessThan(c,vec3(0.04045)));}
 #endif
 
 uniform samplerCube cube:hint_default_black,filter_linear;uniform vec4 top=vec4(0.0);uniform float ex=20.0;uniform float inten=2.9;uniform float ref=0.01;varying vec3 d;void vertex(){d=vec3(VERTEX.x,VERTEX.y,-VERTEX.z);}
