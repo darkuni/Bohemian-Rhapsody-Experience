@@ -3,6 +3,7 @@ data/
 tex/
 cube/
 media/
+intro/
 .godot/
 *.import
 *.uid

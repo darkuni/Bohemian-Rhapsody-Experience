@@ -25,6 +25,7 @@ The Godot side (`src/`) is a small Unity-like runtime plus ports of the show scr
 2. Decode the three audio clips to WAV.
 3. `BR_ASSETS=<ExportedProject/Assets> python3 tools/convert.py`
 4. `python3 tools/media.py <ExportedProject/Assets> <obb>/assets <wav folder>`
+5. `BR_ASSETS=<ExportedProject/Assets> python3 tools/intro.py .` (opening screens; rename `IntroCards_TapToContinue.png` to `title.png`)
 5. Open in Godot 4.8, set `tex/` to VRAM Compressed + High Quality + Mipmaps, export.
 
 Needs Python with numpy, Pillow and PyYAML, plus ffmpeg.
