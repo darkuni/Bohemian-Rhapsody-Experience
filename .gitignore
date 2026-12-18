@@ -1,0 +1,13 @@
+# original app data and everything generated from it stays out of the repo
+data/
+tex/
+cube/
+media/
+.godot/
+*.import
+*.uid
+build/
+*.apk
+*.xapk
+*.obb
+__pycache__/
