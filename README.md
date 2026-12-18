@@ -22,7 +22,7 @@ This is an unofficial fan project. It isn't affiliated with or endorsed by Queen
 **Steam Frame**
 1. Unpack the SteamFrame download into a folder on the headset and put your `.xapk` in it.
 2. In a terminal in that folder: `./bhe-converter`
-   (Or convert on a PC and copy `BoRhapVR-data.pck` over. It's the same file on every system.)
+   (Or convert on a PC and copy `BoRhapVR-data.pck` over. It works on every system.)
 3. Add `Run-SteamFrame.sh` to Steam as a non-Steam game.
 
 **Linux PC / Steam Deck**: the same with the Linux download. Run `./bhe-converter`, then `./BoRhapVR.x86_64`.
