@@ -163,8 +163,8 @@ func recenter(turn:=false):
 	origin.transform=Transform3D(b,-(b*l.origin))
 func fade(a:Color,b:Color,dur:float):
 	var x:=0.0; fader.visible=true
-	while x<dur: fadem.set_shader_parameter("col",a.lerp(b,x/dur)); x+=await tick
-	fadem.set_shader_parameter("col",b); fader.visible=b.a>0
+	while x<dur: fadem.set_shader_parameter("col",UMat.v4(a.lerp(b,x/dur))); x+=await tick
+	fadem.set_shader_parameter("col",UMat.v4(b)); fader.visible=b.a>0
 func apply_sky():
 	var sm=one("SkyboxManager"); var s=sm.f.skyboxSphere; sky2n.visible=false
 	match act:
@@ -240,7 +240,7 @@ func setup(xrmode:bool):
 	rig=named("GvrMain9.1"); origin=XROrigin3D.new() if xr else Node3D.new(); rig.add_child(origin); cam=XRCamera3D.new() if xr else Camera3D.new(); cam.near=.05; cam.far=4000; cam.fov=90; origin.add_child(cam); cam.make_current()
 	for n in ["Persistent Overlay Canvas","3D Pause Menu Pivot","Camera UI","Loading Canvas","GvrReticle","2D Credits Canvas"]:
 		var g:=named(n); if g: g.on=false; g.visible=false
-	fadem=ShaderMaterial.new(); fadem.shader=UMat.shader("fade"); fadem.render_priority=127; fadem.set_shader_parameter("col",Color.BLACK); fader=ball(fadem,.5)
+	fadem=ShaderMaterial.new(); fadem.shader=UMat.shader("fade"); fadem.render_priority=127; fadem.set_shader_parameter("col",Vector4(0,0,0,1)); fader=ball(fadem,.5)
 	sky2=ShaderMaterial.new(); sky2.shader=UMat.shader("sky2"); sky2.render_priority=-128; sky2.set_shader_parameter("cube",cube("act2")); sky2n=ball(sky2,1900); sky2n.visible=false; cam.remove_child(sky2n); add_child(sky2n)   # world-locked: only its position follows the viewer
 	for n in d.clip: clip(n)
 	for m in all("MediaPlayer"): video_ready(m.f.m_VideoPath)

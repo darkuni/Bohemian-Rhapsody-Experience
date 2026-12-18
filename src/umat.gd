@@ -27,7 +27,9 @@ static func from(d:Dictionary,w)->UMat:
 	elif d.shader!="GAF/GAFObjectsGroup" and d.shader!="Unlit/Texture":
 		var c=d.c.get("_Color",[1,1,1,1]); m.color=Color(c[0],c[1],c[2],c[3])
 	return m
+static func v4(x): return Vector4(x.r,x.g,x.b,x.a) if x is Color else x   # Vulkan would gamma-convert a Color a second time
 func setp(k:String,x):
+	x=v4(x)
 	p[k]=x
 	if k=="tex" or k=="st": for q in kids: var o=q.get_ref(); if o: o.setp(k,x)
 	for s in v.values(): s.set_shader_parameter(k,x)
@@ -42,6 +44,6 @@ func inst(w)->UMat:
 func get_mat(prio:int)->ShaderMaterial:
 	if not v.has(prio):
 		var s:=ShaderMaterial.new(); s.shader=shader(kind); s.render_priority=-128 if kind=="sky" else clampi(prio,-127,120)
-		for k in p: s.set_shader_parameter(k,p[k])
+		for k in p: s.set_shader_parameter(k,v4(p[k]))
 		v[prio]=s
 	return v[prio]

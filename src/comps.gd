@@ -642,7 +642,7 @@ class SkyFlashes extends C:
 	func update(dt):
 		if not ok: return
 		a+=dt; b+=dt; var x=f.topValues[i]; var y=f.topColors[j]
-		w.sky2.set_shader_parameter("ex",lerpf(x.start,x.end,1.0 if a>=x.duration else a/x.duration)); w.sky2.set_shader_parameter("top",y.start.lerp(y.end,1.0 if b>=y.duration else b/y.duration))
+		w.sky2.set_shader_parameter("ex",lerpf(x.start,x.end,1.0 if a>=x.duration else a/x.duration)); w.sky2.set_shader_parameter("top",UMat.v4(y.start.lerp(y.end,1.0 if b>=y.duration else b/y.duration)))
 class SnailTvGazeBasedTrigger extends C:
 	func gz(): f.rotateComponent.enabled=true; Comps.gbt(self)
 class SpineGazeHandler extends C:
