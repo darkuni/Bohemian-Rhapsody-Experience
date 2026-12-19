@@ -1,4 +1,4 @@
-BoRhapVR 1.0 for macOS
+BoRhapVR @VERSION@ for macOS
 A preservation player for The Bohemian Rhapsody Experience (2016, Google / Enosis VR / Queen).
 Unofficial fan project. Nothing from the original is included: you need your own copy of the
 original Android app, version 1.0 (build 15) - the .xapk, or the .apk AND its .obb.

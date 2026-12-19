@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const version = "1.0"
+var version = "dev" // set by build.sh from $VERSION
 const outName = "BoRhapVR-data.pck"
 const known = "ceec01597bcaa46a" // app version 1.0, build 15
 

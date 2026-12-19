@@ -1,0 +1,6 @@
+*.bat text eol=crlf
+packaging/Windows/*.txt text eol=crlf
+*.sh text eol=lf
+packaging/Linux/* text eol=lf
+packaging/SteamFrame/* text eol=lf
+packaging/macOS/* text eol=lf

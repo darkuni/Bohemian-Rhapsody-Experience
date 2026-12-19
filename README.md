@@ -49,6 +49,7 @@ Put these after `--`, for example `BoRhapVR.exe -- --trivia=all`.
 ## Building
 - **Player:** open this folder in Godot 4.8 and export.
 - **Converter:** `converter/build.sh` (see the notes at the top of it).
+- **Downloads:** GitHub builds all four on every code change (Actions tab). Publishing a release, such as `v1.01`, builds them with that version number and attaches them to it.
 - **Test mode:** `BoRhapVR -- --sim --sweep --out=/tmp --shots=42@0,118@-20@5@60` fast-forwards and saves frames (`time@yaw@pitch@fov`).
 
 See `THIRD-PARTY.txt` for the open-source software used.

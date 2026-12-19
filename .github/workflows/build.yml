@@ -1,0 +1,155 @@
+# Builds all four downloads on every code change. When a release is published, it builds them
+# from that tag with that version number and attaches them to the release.
+name: Build
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'shaders/**', 'converter/**', 'tests/**', 'packaging/**', 'project.godot', 'openxr_action_map.tres', 'main.tscn', 'export_presets.cfg', '.github/workflows/build.yml']
+permissions:
+  contents: read
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+defaults:
+  run:
+    shell: bash
+jobs:
+  pc:
+    name: Windows, Linux, Steam Frame
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: Version
+        run: |
+          V=dev; [ "$GITHUB_EVENT_NAME" = release ] && V="${GITHUB_REF_NAME#v}"
+          [[ "$V" =~ ^[0-9A-Za-z._-]+$ ]]; echo "VERSION=$V" >> "$GITHUB_ENV"; echo "version $V"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nasm gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static xvfb mesa-vulkan-drivers libxcursor1 libxinerama1 libxrandr2 libxi6 libgl1 >/dev/null
+      - name: Converter
+        run: |
+          cp -r converter "$RUNNER_TEMP/conv"; cd "$RUNNER_TEMP/conv"
+          bash ./build.sh || { find build/o -name '*.log' -size +0 -exec sh -c 'echo "== $1"; tail -15 "$1"' _ {} \;; exit 1; }
+          mkdir -p "$RUNNER_TEMP/empty"
+          for c in "build/bhe-converter.x86_64" "qemu-aarch64-static build/bhe-converter.arm64"; do
+            $c -no-wait "$RUNNER_TEMP/empty" </dev/null | tee out.txt || true; grep -q "converter $VERSION" out.txt; grep -q "No app file found" out.txt
+          done
+      - name: Godot
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o g.zip $GODOT_URL/Godot_v4.8-stable_linux.x86_64.zip; unzip -q g.zip; mv Godot_v4.8-stable_linux.x86_64 godot
+          curl -fsSL --retry 3 -o t.tpz $GODOT_URL/Godot_v4.8-stable_export_templates.tpz
+          T="$HOME/.local/share/godot/export_templates/4.8.stable"; mkdir -p "$T"; unzip -qj t.tpz 'templates/linux_release*' 'templates/windows_release*' templates/version.txt -d "$T"; rm t.tpz
+      - name: Player
+        run: |
+          G="$RUNNER_TEMP/godot"; P="$RUNNER_TEMP/pkg"; mkdir -p "$P"; "$G" --headless --path . --import >/dev/null 2>&1 || true
+          one() { # folder, preset, program, converter
+            mkdir -p "$P/$1"; "$G" --headless --path . --export-release "$2" "$P/$1/$3" 2>&1 | tee exp.txt; ! grep -E "^(ERROR|SCRIPT ERROR)" exp.txt
+            cp "packaging/$1/"* "$P/$1/"; cp THIRD-PARTY.txt "$P/$1/"; sed -i "1s/@VERSION@/$VERSION/" "$P/$1/START HERE.txt"
+            cp "$RUNNER_TEMP/conv/build/$4" "$P/$1/$5"; ls -la "$P/$1"; test -s "$P/$1/BoRhapVR.pck"
+          }
+          one Windows Windows BoRhapVR.exe bhe-converter.exe bhe-converter.exe
+          one Linux Linux BoRhapVR.x86_64 bhe-converter.x86_64 bhe-converter
+          one SteamFrame "Steam Frame" BoRhapVR.arm64 bhe-converter.arm64 bhe-converter
+          grep -q $'\r' "$P/Windows/START HERE.txt"; ! grep -q $'\r' "$P/SteamFrame/Run-SteamFrame.sh"
+      - name: Graphics check
+        run: |
+          set -o pipefail; mkdir -p shots
+          timeout 120 xvfb-run -a "$RUNNER_TEMP/godot" --path . --rendering-method mobile --audio-driver Dummy -s tests/shaders.gd -- "$PWD/shots/shaders.png" 2>&1 | grep -v -i "xr" | tee shots/shaders.txt
+          timeout 60 xvfb-run -a "$RUNNER_TEMP/pkg/Linux/BoRhapVR.x86_64" --rendering-method mobile --audio-driver Dummy --quit-after 60 > shots/app.txt 2>&1 || true
+          grep "BoRhapVR-data.pck not found" shots/app.txt; ! grep "SCRIPT ERROR" shots/app.txt
+      - name: Package
+        run: |
+          cd "$RUNNER_TEMP/pkg"; O="$RUNNER_TEMP/out"; mkdir -p "$O"
+          chmod 644 */*; chmod 755 Linux/{bhe-converter,BoRhapVR.x86_64} SteamFrame/{bhe-converter,BoRhapVR.arm64,*.sh}
+          mkdir z; cp -r Windows z/BoRhapVR; (cd z; zip -q9r "$O/BoRhapVR-$VERSION-Windows.zip" BoRhapVR)
+          for d in Linux SteamFrame; do tar --owner=0 --group=0 --transform "s/^$d/BoRhapVR/" -czf "$O/BoRhapVR-$VERSION-$d.tar.gz" $d; done
+          ls -la "$O"; tar tvzf "$O/BoRhapVR-$VERSION-SteamFrame.tar.gz"; sha256sum "$O"/*
+      - uses: actions/upload-artifact@v4
+        with: { name: downloads-pc, path: '${{ runner.temp }}/out/*', compression-level: 0, if-no-files-found: error }
+
+  windows-check:
+    name: Try it on Windows
+    needs: pc
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: downloads-pc }
+      - run: |
+          7z x -y BoRhapVR-*-Windows.zip >/dev/null; cd BoRhapVR; mkdir empty
+          ./bhe-converter.exe -no-wait empty | tee out.txt || true; grep "No app file found" out.txt
+          timeout 60 ./BoRhapVR.exe --headless --quit-after 60 || true
+          L="$APPDATA/BoRhapVR/logs/godot.log"; cat "$L"; grep -q "BoRhapVR-data.pck not found" "$L"; ! grep "SCRIPT ERROR" "$L"
+
+  macos:
+    name: Mac
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: Version
+        run: |
+          V=dev; N=0.0; [ "$GITHUB_EVENT_NAME" = release ] && V="${GITHUB_REF_NAME#v}" && N="$V"
+          [[ "$V" =~ ^[0-9A-Za-z._-]+$ ]]; echo "VERSION=$V" >> "$GITHUB_ENV"; echo "version $V"
+          sed -i '' "s/^application\/short_version=.*/application\/short_version=\"$N\"/; s/^application\/version=.*/application\/version=\"$N\"/" export_presets.cfg; grep version= export_presets.cfg
+      - name: Converter
+        run: |
+          cp -R converter "$RUNNER_TEMP/conv"; cd "$RUNNER_TEMP/conv"
+          bash ./build.sh mac-arm64 mac-x86_64 || { find build/o -name '*.log' -size +0 -exec sh -c 'echo "== $1"; tail -15 "$1"' _ {} \;; exit 1; }
+          lipo -create build/bhe-converter.mac-arm64 build/bhe-converter.mac-x86_64 -output bhe-converter; codesign --force -s - bhe-converter; lipo -info bhe-converter
+          mkdir -p "$RUNNER_TEMP/empty"
+          for a in arm64 x86_64; do arch -$a ./bhe-converter -no-wait "$RUNNER_TEMP/empty" </dev/null | tee out.txt || true; grep -q "converter $VERSION" out.txt; grep -q "No app file found" out.txt; done
+      - name: Godot
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o g.zip $GODOT_URL/Godot_v4.8-stable_macos.arm64.zip; unzip -q g.zip
+          curl -fsSL --retry 3 -o t.tpz $GODOT_URL/Godot_v4.8-stable_export_templates.tpz
+          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$T"; unzip -qj t.tpz templates/macos.zip -d "$T"
+          echo "GODOT=$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Player
+        run: |
+          "$GODOT" --headless --path . --import 2>&1 | tail -3
+          mkdir -p "$RUNNER_TEMP/pkg/BoRhapVR"
+          "$GODOT" --headless --path . --export-release macOS "$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app" 2>&1 | tee exp.txt; ! grep -E "^(ERROR|SCRIPT ERROR)" exp.txt
+          cd "$RUNNER_TEMP/pkg/BoRhapVR"; codesign --force --deep -s - BoRhapVR.app; codesign --verify --deep --strict -v BoRhapVR.app
+          lipo -info BoRhapVR.app/Contents/MacOS/*
+      - name: Graphics check
+        run: |
+          set -o pipefail; mkdir -p shots
+          perl -e 'alarm 180; exec @ARGV' "$GODOT" --path . -s tests/shaders.gd -- "$PWD/shots/shaders.png" 2>&1 | tee shots/shaders.txt
+      - name: The app starts
+        run: |
+          A="$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app/Contents/MacOS/Bohemian Rhapsody Experience"
+          for a in arm64 x86_64; do
+            echo "== $a"; perl -e 'alarm 120; exec @ARGV' arch -$a "$A" --quit-after 120 > shots/app-$a.txt 2>&1 || echo "exit $?"
+            cat shots/app-$a.txt; grep -q "BoRhapVR-data.pck not found" shots/app-$a.txt; ! grep "SCRIPT ERROR" shots/app-$a.txt
+          done
+      - name: Package
+        run: |
+          cd "$RUNNER_TEMP/pkg/BoRhapVR"; cp "$RUNNER_TEMP/conv/bhe-converter" .; cp "$GITHUB_WORKSPACE/THIRD-PARTY.txt" .
+          sed "1s/@VERSION@/$VERSION/" "$GITHUB_WORKSPACE/packaging/macOS/START HERE.txt" > "START HERE.txt"
+          cd ..; mkdir -p "$RUNNER_TEMP/out"; ditto -c -k --keepParent BoRhapVR "$RUNNER_TEMP/out/BoRhapVR-$VERSION-macOS.zip"; ls -la "$RUNNER_TEMP/out"; shasum -a 256 "$RUNNER_TEMP/out/"*
+      - uses: actions/upload-artifact@v4
+        with: { name: downloads-mac, path: '${{ runner.temp }}/out/*', compression-level: 0, if-no-files-found: error }
+
+  attach:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: [pc, windows-check, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: downloads-*, merge-multiple: true, path: out }
+      - run: ls -la out; test "$(ls out | wc -l)" = 4; gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.event.release.tag_name }}' }

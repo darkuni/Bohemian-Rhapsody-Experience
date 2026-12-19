@@ -31,6 +31,6 @@ for T in ${@:-native x86_64-w64-mingw32 aarch64-linux-gnu}; do
   fi
   cd $HERE; X=""; L="-static -Wl,--gc-sections"; DEP=""
   case $T in native) OS=linux AR=amd64 C=gcc CX=g++ O=bhe-converter.x86_64;; mac-*) OS=darwin AR=${M/x86_64/amd64} C="$CC" CX="clang++ -arch $M" O=bhe-converter.$T L="" DEP=-mmacosx-version-min=11.0;; *mingw32) OS=windows AR=amd64 C=$T-gcc-posix CX=$T-g++-posix O=bhe-converter.exe X="-lbcrypt -lole32 -luser32";; *) OS=linux AR=arm64 C=$T-gcc CX=$T-g++ O=bhe-converter.arm64;; esac
-  CGO_ENABLED=1 CC="$C" CXX="$CX" GOOS=$OS GOARCH=$AR CGO_CFLAGS="-I$P/include $DEP" CGO_CXXFLAGS="-I$P/include $DEP" CGO_LDFLAGS="-L$P/lib $DEP" go build -trimpath -ldflags "-s -w -linkmode external -extldflags '$L $X'" -o $W/$O .
+  CGO_ENABLED=1 CC="$C" CXX="$CX" GOOS=$OS GOARCH=$AR CGO_CFLAGS="-I$P/include $DEP" CGO_CXXFLAGS="-I$P/include $DEP" CGO_LDFLAGS="-L$P/lib $DEP" go build -trimpath -ldflags "-s -w -X main.version=${VERSION:-dev} -linkmode external -extldflags '$L $X'" -o $W/$O .
   ls -la $W/$O
 done

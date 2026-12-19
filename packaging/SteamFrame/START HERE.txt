@@ -1,0 +1,22 @@
+BoRhapVR @VERSION@
+A preservation player for The Bohemian Rhapsody Experience (2016, Google / Enosis VR / Queen).
+Unofficial fan project. Nothing from the original is included: you need your own copy of the
+original Android app, version 1.0 (build 15) - the .xapk, or the .apk AND its .obb.
+
+SETUP
+1. Keep all these files together in one folder on the headset, and put your .xapk in it.
+2. In a terminal in this folder:  ./bhe-converter
+   It takes a few minutes, and you only do it once. You can also convert on a PC and copy
+   BoRhapVR-data.pck here: it's the same file on every system.
+3. Add Run-SteamFrame.sh to Steam as a non-Steam game and start it from there.
+
+Run-SteamFrame-AllCards.sh     shows all five trivia cards in the opening
+Run-SteamFrame-RandomCards.sh  picks two at random, like the original app did
+
+CONTROLS
+VR:   any button starts or skips, B or menu pauses.
+Flat: Space, click or a gamepad button starts or skips. Space or Start pauses. Esc quits.
+Look around during the show - things react to your gaze.
+
+Please share this download, not the BoRhapVR-data.pck it makes: that file holds Queen's music
+and the original artwork.
