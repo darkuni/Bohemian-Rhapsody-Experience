@@ -10,7 +10,7 @@ This is an unofficial fan project. It isn't affiliated with or endorsed by Queen
 
 ## What you need
 - Your copy of the original app, version 1.0 (build 15): the `.xapk`, or the `.apk` **and** its `.obb`.
-  The `.apk` alone isn't enough; the show itself is in the `.obb`.  APKMirror is a good place to start looking.
+  The `.apk` alone isn't enough; the show itself is in the `.obb`.  APKPure is a good place to start looking.
 - A Steam Frame, or a PC with SteamVR and a headset. It also runs flat in a window.
 
 ## Setup
