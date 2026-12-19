@@ -39,10 +39,15 @@ jobs:
           ls -la BoRhapVR.app/Contents/MacOS BoRhapVR.app/Contents/Resources; lipo -info BoRhapVR.app/Contents/MacOS/*
       - name: Graphics check
         run: |
-          mkdir -p shots
-          perl -e 'alarm 120; exec @ARGV' "$GODOT" --path . -s tests/shaders.gd -- "$PWD/shots/shaders.png" 2>&1 | tee shots/shaders.txt || true
-          ("$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app/Contents/MacOS/"* > shots/app.txt 2>&1 & P=$!; sleep 15; screencapture -x shots/app.png || true; kill $P) || true
-          cat shots/app.txt
+          set -o pipefail; mkdir -p shots
+          perl -e 'alarm 180; exec @ARGV' "$GODOT" --path . -s tests/shaders.gd -- "$PWD/shots/shaders.png" 2>&1 | tee shots/shaders.txt
+      - name: The app starts
+        run: |
+          A="$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app/Contents/MacOS/Bohemian Rhapsody Experience"
+          for a in arm64 x86_64; do
+            echo "== $a"; perl -e 'alarm 120; exec @ARGV' arch -$a "$A" --quit-after 120 > shots/app-$a.txt 2>&1 || echo "exit $?"
+            cat shots/app-$a.txt; grep -q "BoRhapVR-data.pck not found" shots/app-$a.txt; ! grep "SCRIPT ERROR" shots/app-$a.txt
+          done
       - name: Package
         run: |
           cd "$RUNNER_TEMP/pkg/BoRhapVR"; cp "$RUNNER_TEMP/conv/bhe-converter" .; cp "$GITHUB_WORKSPACE/packaging/START HERE (macOS).txt" "START HERE.txt"; cp "$GITHUB_WORKSPACE/THIRD-PARTY.txt" .
