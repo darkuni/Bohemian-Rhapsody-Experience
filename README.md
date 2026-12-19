@@ -1,4 +1,4 @@
-# BoRhapVR
+# Bohemian Rhapsody Experience Reborn
 
 A preservation player for **The Bohemian Rhapsody Experience**, the 2016 Android VR app by Google, Enosis VR and Queen.
 The original was built to stop working in July 2017. This brings it back on Steam Frame and SteamVR headsets.
