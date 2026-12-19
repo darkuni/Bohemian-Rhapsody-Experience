@@ -27,7 +27,7 @@ func mount_data()->bool:   # the converter makes this file from your own copy of
 func missing(isx:bool):
 	push_error(DATA+" not found beside the program"); var o:Node3D=XROrigin3D.new() if isx else Node3D.new(); add_child(o); var c:Camera3D=XRCamera3D.new() if isx else Camera3D.new(); o.add_child(c); c.make_current()
 	var e:=WorldEnvironment.new(); e.environment=Environment.new(); e.environment.background_mode=Environment.BG_COLOR; e.environment.background_color=Color.BLACK; add_child(e)
-	var l:=Label3D.new(); l.text="One step left\n\n"+DATA+" is missing.\nRun bhe-converter with your own copy of\nThe Bohemian Rhapsody Experience (.xapk, or .apk and .obb).\nIt makes that file. Keep it in this folder."; l.font_size=40; l.pixel_size=.0035; l.position=Vector3(0,0,-3); l.no_depth_test=true; add_child(l); need=l; need_cam=c
+	var l:=Label3D.new(); l.text="One step left\n\n"+DATA+" is missing.\nRun bhe-converter with your own copy of\nThe Bohemian Rhapsody Experience (.xapk, or .apk and .obb).\n"+("It puts that file where this app looks for it." if OS.get_name()=="macOS" else "It makes that file. Keep it in this folder."); l.font_size=40; l.pixel_size=.0035; l.position=Vector3(0,0,-3); l.no_depth_test=true; add_child(l); need=l; need_cam=c
 var need:Label3D; var need_cam:Camera3D; var need_t:=0.0
 const N:=["w","x_mp","x_mn","x_sp","x_sn","y_mp","y_mn","y_sp","y_sn","z_mp","z_mn","z_sp","z_sn"]
 func press(b):

@@ -25,6 +25,8 @@ This is an unofficial fan project. It isn't affiliated with or endorsed by Queen
    (Or convert on a PC and copy `BoRhapVR-data.pck` over. It works on every system.)
 3. Add `Run-SteamFrame.sh` to Steam as a non-Steam game.
 
+**Mac** (plays in a window; SteamVR doesn't run on macOS): follow `START HERE.txt` in the macOS download.
+
 **Linux PC / Steam Deck**: the same with the Linux download. Run `./bhe-converter`, then `./BoRhapVR.x86_64`.
 
 ## Controls

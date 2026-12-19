@@ -1,0 +1,54 @@
+name: macOS build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'shaders/**', 'converter/**', 'tests/**', 'packaging/**', 'project.godot', 'export_presets.cfg', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24', cache: false }
+      - name: Converter
+        run: |
+          cp -R converter "$RUNNER_TEMP/conv" && cd "$RUNNER_TEMP/conv"
+          bash ./build.sh mac-arm64 mac-x86_64 || { find build/o -name '*.log' -size +0 -exec sh -c 'echo "== $1"; tail -15 "$1"' _ {} \;; exit 1; }
+          lipo -create build/bhe-converter.mac-arm64 build/bhe-converter.mac-x86_64 -output bhe-converter
+          codesign --force -s - bhe-converter
+          lipo -info bhe-converter; otool -L bhe-converter
+          mkdir -p "$RUNNER_TEMP/empty"
+          for a in arm64 x86_64; do arch -$a ./bhe-converter -no-wait "$RUNNER_TEMP/empty" | tee out.txt || true; grep -q "No app file found" out.txt; done
+      - name: Godot
+        run: |
+          cd "$RUNNER_TEMP"; B=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -sSLo g.zip $B/Godot_v4.8-stable_macos.universal.zip && unzip -q g.zip
+          curl -sSLo t.tpz $B/Godot_v4.8-stable_export_templates.tpz
+          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$T"; unzip -qj t.tpz templates/macos.zip -d "$T"
+          echo "GODOT=$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Player
+        run: |
+          "$GODOT" --headless --path . --import 2>&1 | tail -5
+          mkdir -p "$RUNNER_TEMP/pkg/BoRhapVR"
+          "$GODOT" --headless --path . --export-release macOS "$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app" 2>&1 | tee exp.txt; ! grep -E "^(ERROR|SCRIPT ERROR)" exp.txt
+          cd "$RUNNER_TEMP/pkg/BoRhapVR"; codesign --force --deep -s - BoRhapVR.app; codesign --verify --deep --strict -v BoRhapVR.app
+          ls -la BoRhapVR.app/Contents/MacOS BoRhapVR.app/Contents/Resources; lipo -info BoRhapVR.app/Contents/MacOS/*
+      - name: Graphics check
+        run: |
+          mkdir -p shots
+          perl -e 'alarm 120; exec @ARGV' "$GODOT" --path . -s tests/shaders.gd -- "$PWD/shots/shaders.png" 2>&1 | tee shots/shaders.txt || true
+          ("$RUNNER_TEMP/pkg/BoRhapVR/BoRhapVR.app/Contents/MacOS/"* > shots/app.txt 2>&1 & P=$!; sleep 15; screencapture -x shots/app.png || true; kill $P) || true
+          cat shots/app.txt
+      - name: Package
+        run: |
+          cd "$RUNNER_TEMP/pkg/BoRhapVR"; cp "$RUNNER_TEMP/conv/bhe-converter" .; cp "$GITHUB_WORKSPACE/packaging/START HERE (macOS).txt" "START HERE.txt"; cp "$GITHUB_WORKSPACE/THIRD-PARTY.txt" .
+          cd ..; ditto -c -k --keepParent BoRhapVR "$RUNNER_TEMP/BoRhapVR-1.0-macOS.zip"; ls -la "$RUNNER_TEMP"/*.zip; shasum -a 256 "$RUNNER_TEMP/BoRhapVR-1.0-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: BoRhapVR-1.0-macOS, path: '${{ runner.temp }}/BoRhapVR-1.0-macOS.zip', compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: checks, path: shots }

@@ -1,0 +1,25 @@
+BoRhapVR 1.0 for macOS
+A preservation player for The Bohemian Rhapsody Experience (2016, Google / Enosis VR / Queen).
+Unofficial fan project. Nothing from the original is included: you need your own copy of the
+original Android app, version 1.0 (build 15) - the .xapk, or the .apk AND its .obb.
+
+On a Mac the show plays in a window. There's no VR, because SteamVR doesn't run on macOS.
+
+SETUP
+1. Put your .xapk in this folder, next to bhe-converter.
+2. Open Terminal, type  cd  and a space, drag this folder onto the window, and press Return.
+3. Paste this and press Return:
+
+   xattr -dr com.apple.quarantine . ; ./bhe-converter
+
+   The first half tells macOS to trust this download (it isn't signed by a paid Apple developer
+   account). The second half converts your copy of the app. It takes a few minutes, once.
+4. Open BoRhapVR.
+
+CONTROLS
+Space, click or a gamepad button starts or skips. Mouse or right stick looks around.
+Space or Start pauses. Esc quits.
+Look around during the show - things react to your gaze.
+
+Please share this download, not the BoRhapVR-data.pck it makes: that file holds Queen's music
+and the original artwork. It's in  ~/Library/Application Support/BoRhapVR

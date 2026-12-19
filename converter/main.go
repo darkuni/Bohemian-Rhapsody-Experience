@@ -65,7 +65,12 @@ func run(args []string, out, dump string) (err error) {
 	start := time.Now()
 	exe, _ := os.Executable()
 	dir := filepath.Dir(exe)
-	if out == "" {
+	if home, _ := os.UserHomeDir(); out == "" && runtime.GOOS == "darwin" && home != "" {
+		// macOS may run a downloaded app from a hidden copy, so it can't rely on files beside it
+		d := filepath.Join(home, "Library", "Application Support", "BoRhapVR")
+		os.MkdirAll(d, 0o755)
+		out = filepath.Join(d, outName)
+	} else if out == "" {
 		out = filepath.Join(dir, outName)
 	} else if s, e := os.Stat(out); e == nil && s.IsDir() {
 		out = filepath.Join(out, outName)
@@ -239,7 +244,9 @@ func run(args []string, out, dump string) (err error) {
 	}
 	s, _ := os.Stat(out)
 	fmt.Printf("\nDone in %s. Wrote %s (%d MB).\n", time.Since(start).Round(time.Second), filepath.Base(out), s.Size()>>20)
-	if !strings.EqualFold(filepath.Dir(out), dir) {
+	if runtime.GOOS == "darwin" && strings.HasSuffix(filepath.Dir(out), "Application Support/BoRhapVR") {
+		fmt.Println("It's where the app looks for it. You can start the show now.")
+	} else if !strings.EqualFold(filepath.Dir(out), dir) {
 		fmt.Printf("It's in %s\nKeep it in the same folder as the BoRhapVR program.\n", filepath.Dir(out))
 	} else {
 		fmt.Println("You can start the show now.")
