@@ -26,8 +26,8 @@ jobs:
       - name: Godot
         run: |
           cd "$RUNNER_TEMP"; B=https://github.com/godotengine/godot/releases/download/4.8-stable
-          curl -sSLo g.zip $B/Godot_v4.8-stable_macos.universal.zip && unzip -q g.zip
-          curl -sSLo t.tpz $B/Godot_v4.8-stable_export_templates.tpz
+          curl -fsSL --retry 3 -o g.zip $B/Godot_v4.8-stable_macos.arm64.zip && unzip -q g.zip && ls
+          curl -fsSL --retry 3 -o t.tpz $B/Godot_v4.8-stable_export_templates.tpz
           T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$T"; unzip -qj t.tpz templates/macos.zip -d "$T"
           echo "GODOT=$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
       - name: Player
